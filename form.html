@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BGM Study — Survey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Sans+JP:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080b12;
+    --surface: #0f1420;
+    --border: rgba(80,180,216,0.15);
+    --border2: rgba(80,180,216,0.30);
+    --accent: #50b4d8;
+    --accent2: #3a8aaa;
+    --text: #dde5f0;
+    --muted: #7a90a8;
+    --mono: 'Share Tech Mono', monospace;
+    --sans-jp: 'Noto Sans JP', sans-serif;
+  }
+
+  html, body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans-jp);
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(80,180,216,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(80,180,216,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 600px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Checkmark animation */
+  .check-circle {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.5rem;
+    animation: scaleIn 0.4s ease both 0.2s;
+    position: relative;
+  }
+  .check-circle::after {
+    content: '✓';
+    font-size: 26px;
+    color: var(--accent);
+    font-family: var(--mono);
+  }
+  @keyframes scaleIn {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  /* Saved data card */
+  .saved-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+  }
+  .saved-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: #4ecb80;
+    opacity: 0.7;
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  .data-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .data-row:last-child { border-bottom: none; }
+  .data-key { color: var(--muted); font-weight: 300; }
+  .data-val {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: #fff;
+    letter-spacing: 0.05em;
+  }
+  .data-val.highlight { color: var(--accent); font-size: 18px; }
+
+  /* Main heading */
+  .main-heading {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  .main-heading h1 {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 400;
+    color: #fff;
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.05em;
+  }
+  .main-heading p {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 300;
+    line-height: 1.7;
+  }
+
+  /* Survey prompt */
+  .survey-prompt {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .survey-items {
+    list-style: none;
+    margin-top: 1rem;
+  }
+  .survey-items li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 0.5rem 0;
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 300;
+    border-bottom: 1px solid var(--border);
+  }
+  .survey-items li:last-child { border-bottom: none; }
+  .survey-items .num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    min-width: 24px;
+    padding-top: 1px;
+  }
+
+  /* CTA */
+  .cta-btn {
+    display: block;
+    width: 100%;
+    padding: 1.1rem 2rem;
+    background: rgba(80,180,216,0.10);
+    border: 1px solid var(--accent2);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 14px;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    transition: all 0.25s;
+    text-align: center;
+    text-decoration: none;
+    margin-bottom: 0.75rem;
+  }
+  .cta-btn:hover {
+    border-color: var(--accent);
+    color: #fff;
+    background: rgba(80,180,216,0.18);
+  }
+  .cta-btn.primary {
+    background: rgba(80,180,216,0.18);
+    border-color: var(--accent);
+  }
+  .cta-btn:active { transform: scale(0.99); }
+
+  .note {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    margin-top: 1rem;
+    line-height: 1.7;
+  }
+
+  .lang-bar {
+    position: fixed;
+    top: 1rem; right: 1.5rem;
+    display: flex;
+    gap: 4px;
+    z-index: 10;
+  }
+  .lang-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    background: transparent;
+    border: 1px solid rgba(80,180,216,0.25);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .lang-btn.active { color: var(--accent); border-color: var(--accent); }
+
+  body.lang-en .ja { display: none; }
+  body.lang-ja .en { display: none; }
+
+  /* Thank you state */
+  .thankyou-block {
+    display: none;
+    text-align: center;
+  }
+  .thankyou-block.show { display: block; }
+  .thankyou-block h2 {
+    font-family: var(--mono);
+    font-size: 20px;
+    color: #fff;
+    margin-bottom: 1rem;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+  }
+  .thankyou-block p {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 300;
+    line-height: 1.9;
+  }
+</style>
+</head>
+<body class="lang-ja">
+
+<div class="lang-bar">
+  <button class="lang-btn active" onclick="setLang('ja')" id="btn-ja">JP</button>
+  <button class="lang-btn" onclick="setLang('en')" id="btn-en">EN</button>
+</div>
+
+<div class="container">
+
+  <div class="check-circle" aria-hidden="true"></div>
+
+  <!-- Heading -->
+  <div class="main-heading">
+    <h1 class="ja">主観時間を記録しました</h1>
+    <h1 class="en">RESPONSE RECORDED</h1>
+    <p class="ja">次に、ゲーム経験や印象に関するアンケートへご協力ください。<br>所要時間は約2〜3分です。</p>
+    <p class="en">Next, please complete the brief survey about your game experience and impressions.<br>This takes about 2–3 minutes.</p>
+  </div>
+
+  <!-- Saved data summary -->
+  <div class="saved-card">
+    <div class="section-label">// YOUR RESPONSE — STEP 1 COMPLETE</div>
+    <div class="data-row">
+      <span class="data-key ja">主観的時間 (あなたの回答)</span>
+      <span class="data-key en">Perceived duration (your answer)</span>
+      <span class="data-val highlight" id="displaySlider">—</span>
+    </div>
+    <div class="data-row">
+      <span class="data-key ja">タイムスタンプ</span>
+      <span class="data-key en">Timestamp</span>
+      <span class="data-val" id="displayTime">—</span>
+    </div>
+    <div class="data-row">
+      <span class="data-key ja">ステータス</span>
+      <span class="data-key en">Status</span>
+      <span class="data-val" style="color:#4ecb80">SAVED ✓</span>
+    </div>
+  </div>
+
+  <!-- Survey preview -->
+  <div class="survey-prompt">
+    <div class="section-label">// SURVEY CONTENTS — GOOGLE FORM</div>
+    <ul class="survey-items">
+      <li><span class="num">01</span><span class="ja">ゲームプレイ経験（Minecraft / Terraria）</span><span class="en">Gaming experience (Minecraft / Terraria)</span></li>
+      <li><span class="num">02</span><span class="ja">音楽経験の有無・年数</span><span class="en">Music background / years of experience</span></li>
+      <li><span class="num">03</span><span class="ja">没入感（5段階評価）</span><span class="en">Immersion level (5-point scale)</span></li>
+      <li><span class="num">04</span><span class="ja">落ち着き感（5段階評価）</span><span class="en">Sense of calm (5-point scale)</span></li>
+      <li><span class="num">05</span><span class="ja">集中感（5段階評価）</span><span class="en">Focus level (5-point scale)</span></li>
+      <li><span class="num">06</span><span class="ja">自由記述（任意）</span><span class="en">Open comments (optional)</span></li>
+    </ul>
+  </div>
+
+  <!-- CTA -->
+  <a href="#" class="cta-btn primary" id="surveyBtn" onclick="openSurvey(event)">
+    <span class="ja">アンケートへ進む (Google Form)　→</span>
+    <span class="en">OPEN SURVEY (Google Form)　→</span>
+  </a>
+
+  <p class="note ja">
+    外部サイト (Google Forms) が新しいタブで開きます。<br>
+    回答は匿名で収集されます。
+  </p>
+  <p class="note en">
+    Google Forms will open in a new tab.<br>
+    Responses are collected anonymously.
+  </p>
+
+  <!-- Thank you block (after clicking) -->
+  <div class="thankyou-block" id="thankyouBlock" style="margin-top:2rem;">
+    <h2 class="ja">ご協力ありがとうございました</h2>
+    <h2 class="en">THANK YOU FOR PARTICIPATING</h2>
+    <p class="ja">
+      Googleフォームが開きました。アンケートへのご回答をお願いします。<br><br>
+      本研究へのご参加に感謝申し上げます。<br>
+      回答データは卒業研究の分析にのみ使用されます。
+    </p>
+    <p class="en">
+      Google Form has opened. Please complete the survey.<br><br>
+      Thank you for participating in this study.<br>
+      Your response will be used solely for academic analysis.
+    </p>
+  </div>
+
+</div>
+
+<script>
+// Language
+const lang = localStorage.getItem('exp_lang') || 'ja';
+function setLang(l) {
+  document.body.className = 'lang-' + l;
+  document.getElementById('btn-ja').classList.toggle('active', l === 'ja');
+  document.getElementById('btn-en').classList.toggle('active', l === 'en');
+  localStorage.setItem('exp_lang', l);
+}
+setLang(lang);
+
+// Display stored data
+const sliderSecs = localStorage.getItem('exp_slider_secs');
+const sliderFmt = localStorage.getItem('exp_slider_fmt');
+const timestamp = localStorage.getItem('exp_timestamp');
+
+if (sliderFmt) {
+  document.getElementById('displaySlider').textContent = sliderFmt;
+}
+if (timestamp) {
+  const d = new Date(timestamp);
+  document.getElementById('displayTime').textContent =
+    d.toLocaleDateString(lang === 'ja' ? 'ja-JP' : 'en-US') + ' ' +
+    d.toLocaleTimeString(lang === 'ja' ? 'ja-JP' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+}
+
+// ==========================================================
+// ↓ REPLACE THIS URL WITH YOUR ACTUAL GOOGLE FORM URL
+// ==========================================================
+const GOOGLE_FORM_URL = 'https://docs.google.com/forms/d/e/YOUR_FORM_ID/viewform';
+// ==========================================================
+
+function openSurvey(e) {
+  e.preventDefault();
+
+  // Build URL with pre-filled parameters if your form supports it
+  // Example: ?entry.123456789=value
+  // For now, open the base URL
+  let url = GOOGLE_FORM_URL;
+
+  // You can append the slider value as a URL parameter if your
+  // Google Form has a pre-fill entry for it:
+  // const entryId = 'entry.1234567890'; // Replace with your entry ID
+  // url += '?' + entryId + '=' + encodeURIComponent(sliderFmt || '');
+
+  window.open(url, '_blank', 'noopener');
+
+  // Show thank you message
+  document.getElementById('thankyouBlock').classList.add('show');
+  const btn = document.getElementById('surveyBtn');
+  btn.style.borderColor = '#4ecb80';
+  btn.style.color = '#4ecb80';
+  btn.querySelector('.ja').textContent = 'アンケートを開きました ✓';
+  btn.querySelector('.en').textContent = 'SURVEY OPENED ✓';
+}
+</script>
+</body>
+</html>

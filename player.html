@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BGM Study — Video</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Sans+JP:wght@300;400&family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080b12;
+    --accent: #50b4d8;
+    --text: #dde5f0;
+    --muted: #7a90a8;
+    --mono: 'Share Tech Mono', monospace;
+    --sans-jp: 'Noto Sans JP', sans-serif;
+    --sans-en: 'IBM Plex Sans', sans-serif;
+  }
+
+  html, body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans-jp);
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(80,180,216,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(80,180,216,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Top bar */
+  .top-bar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+  .study-id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+  }
+  .progress-dots {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: rgba(80,180,216,0.3);
+    border: 1px solid rgba(80,180,216,0.4);
+  }
+  .dot.active {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .dot.done { background: rgba(80,180,216,0.6); border-color: rgba(80,180,216,0.6); }
+
+  /* Instruction */
+  .instruction {
+    margin-bottom: 1.25rem;
+    text-align: center;
+  }
+  .instruction p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    font-weight: 300;
+  }
+  .instruction strong { color: var(--text); font-weight: 400; }
+
+  /* Video wrapper — hides native controls */
+  .video-wrapper {
+    width: 100%;
+    position: relative;
+    background: #000;
+    border: 1px solid rgba(80,180,216,0.15);
+    overflow: hidden;
+  }
+  .video-wrapper::before {
+    content: '';
+    display: block;
+    padding-top: 56.25%; /* 16:9 */
+  }
+  .video-wrapper video {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    object-fit: contain;
+    /* Remove native controls appearance */
+    -webkit-media-controls: none;
+  }
+
+  /* Cover overlay hides controls on video edge */
+  .ctrl-mask-bottom {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 48px;
+    background: #000;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* Playing state indicator */
+  .status-bar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1rem;
+    padding: 0.6rem 1rem;
+    background: rgba(15,20,32,0.8);
+    border: 1px solid rgba(80,180,216,0.1);
+  }
+  .status-text {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+  .recording-dot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #4ecb80;
+    letter-spacing: 0.1em;
+  }
+  .rec-dot {
+    width: 6px; height: 6px;
+    background: #4ecb80;
+    border-radius: 50%;
+    animation: blink 1.4s infinite;
+  }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+  /* Fullscreen prompt */
+  .fs-prompt {
+    margin-top: 1.25rem;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 300;
+  }
+  .fs-btn {
+    display: inline-block;
+    margin-top: 0.5rem;
+    padding: 6px 20px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    border: 1px solid rgba(80,180,216,0.3);
+    background: transparent;
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    transition: all 0.2s;
+  }
+  .fs-btn:hover { background: rgba(80,180,216,0.1); border-color: var(--accent); }
+
+  /* Redirect overlay */
+  .redirect-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 100;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+  }
+  .redirect-overlay.show { display: flex; }
+  .redirect-msg {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    text-align: center;
+  }
+  .redirect-bar {
+    width: 280px;
+    height: 2px;
+    background: rgba(80,180,216,0.15);
+    position: relative;
+    overflow: hidden;
+  }
+  .redirect-fill {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 2s linear;
+  }
+
+  .lang-bar {
+    position: fixed;
+    top: 1rem; right: 1.5rem;
+    display: flex;
+    gap: 4px;
+    z-index: 10;
+  }
+  .lang-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    background: transparent;
+    border: 1px solid rgba(80,180,216,0.25);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .lang-btn.active { color: var(--accent); border-color: var(--accent); }
+
+  body.lang-en .ja { display: none; }
+  body.lang-ja .en { display: none; }
+</style>
+</head>
+<body class="lang-ja">
+
+<div class="lang-bar">
+  <button class="lang-btn active" onclick="setLang('ja')" id="btn-ja">JP</button>
+  <button class="lang-btn" onclick="setLang('en')" id="btn-en">EN</button>
+</div>
+
+<div class="container">
+
+  <div class="top-bar">
+    <div class="study-id">BGM-TIME-PERCEPTION / STEP 2 of 3</div>
+    <div class="progress-dots">
+      <div class="dot done"></div>
+      <div class="dot active"></div>
+      <div class="dot"></div>
+    </div>
+  </div>
+
+  <div class="instruction">
+    <p class="ja">以下の動画を<strong>最後まで</strong>ご視聴ください。<br>視聴中は音声を必ずONにしてください。再生時間は表示されません。</p>
+    <p class="en">Please watch the video below until it <strong>ends completely</strong>.<br>Make sure your volume is on. The playback duration will not be shown.</p>
+  </div>
+
+  <!-- Video player -->
+  <div class="video-wrapper" id="videoWrapper">
+    <video
+      id="mainVideo"
+      autoplay
+      playsinline
+      preload="auto"
+      onended="onVideoEnd()"
+    >
+      <!--
+        動画ファイルをこのフォルダに配置し、src を指定してください。
+        例: <source src="videos/minecraft_calm.mp4" type="video/mp4">
+        Place your video file and set the src below.
+      -->
+      <source src="videos/sample.mp4" type="video/mp4">
+      <p style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#7a90a8;font-size:13px;text-align:center;">
+        動画ファイルを videos/ フォルダに配置してください。<br>
+        Place your video file in the videos/ folder.
+      </p>
+    </video>
+    <!-- Mask to hide native progress bar if visible -->
+    <div class="ctrl-mask-bottom"></div>
+  </div>
+
+  <div class="status-bar">
+    <span class="status-text ja">動画を視聴中 — 終了後に自動的に次のページへ移動します</span>
+    <span class="status-text en">Watching video — you will be redirected automatically when it ends</span>
+    <div class="recording-dot">
+      <div class="rec-dot"></div>
+      <span>REC</span>
+    </div>
+  </div>
+
+  <div class="fs-prompt">
+    <p class="ja">より没入した体験のためにフルスクリーンを推奨します</p>
+    <p class="en">For a more immersive experience, fullscreen is recommended</p>
+    <button class="fs-btn" onclick="goFullscreen()">
+      <span class="ja">⛶　フルスクリーンで表示</span>
+      <span class="en">⛶　ENTER FULLSCREEN</span>
+    </button>
+  </div>
+
+</div>
+
+<!-- Redirect overlay -->
+<div class="redirect-overlay" id="redirectOverlay">
+  <div class="redirect-msg">
+    <p class="ja">動画が終了しました。次のステップへ移動します…</p>
+    <p class="en">Video complete. Moving to the next step…</p>
+  </div>
+  <div class="redirect-bar">
+    <div class="redirect-fill" id="redirectFill"></div>
+  </div>
+</div>
+
+<script>
+// Restore language
+const lang = localStorage.getItem('exp_lang') || 'ja';
+function setLang(l) {
+  document.body.className = 'lang-' + l;
+  document.getElementById('btn-ja').classList.toggle('active', l === 'ja');
+  document.getElementById('btn-en').classList.toggle('active', l === 'en');
+  localStorage.setItem('exp_lang', l);
+}
+setLang(lang);
+
+// Record start time when video begins
+const video = document.getElementById('mainVideo');
+let startTime = null;
+video.addEventListener('play', () => {
+  if (!startTime) {
+    startTime = Date.now();
+    localStorage.setItem('exp_video_start', startTime);
+  }
+});
+
+// On video end → save end time → redirect
+function onVideoEnd() {
+  const endTime = Date.now();
+  localStorage.setItem('exp_video_end', endTime);
+  // Store true duration (seconds)
+  const trueDuration = startTime ? Math.round((endTime - startTime) / 1000) : null;
+  localStorage.setItem('exp_true_duration', trueDuration);
+
+  // Show redirect overlay
+  const overlay = document.getElementById('redirectOverlay');
+  overlay.classList.add('show');
+  // Animate bar
+  setTimeout(() => {
+    document.getElementById('redirectFill').style.width = '100%';
+  }, 50);
+  // Redirect after 2.2s
+  setTimeout(() => {
+    window.location.href = 'estimate.html';
+  }, 2300);
+}
+
+// Fullscreen
+function goFullscreen() {
+  const wrapper = document.getElementById('videoWrapper');
+  const target = video.requestFullscreen ? video : wrapper;
+  if (target.requestFullscreen) target.requestFullscreen();
+  else if (target.webkitRequestFullscreen) target.webkitRequestFullscreen();
+}
+
+// Hide controls: try to suppress native UI via CSS in case browser shows it
+const style = document.createElement('style');
+style.textContent = `
+  video::-webkit-media-controls { display: none !important; }
+  video::-webkit-media-controls-enclosure { display: none !important; }
+  video::-webkit-media-controls-panel { display: none !important; }
+`;
+document.head.appendChild(style);
+
+// Prevent right-click on video
+video.addEventListener('contextmenu', e => e.preventDefault());
+</script>
+</body>
+</html>

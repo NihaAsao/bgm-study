@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BGM Study — Time Estimate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Sans+JP:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080b12;
+    --surface: #0f1420;
+    --surface2: #151c2e;
+    --border: rgba(80,180,216,0.15);
+    --border2: rgba(80,180,216,0.30);
+    --accent: #50b4d8;
+    --accent2: #3a8aaa;
+    --text: #dde5f0;
+    --muted: #7a90a8;
+    --mono: 'Share Tech Mono', monospace;
+    --sans-jp: 'Noto Sans JP', sans-serif;
+  }
+
+  html, body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans-jp);
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.5rem;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(80,180,216,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(80,180,216,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 600px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2.5rem;
+  }
+  .study-id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+  }
+  .progress-dots {
+    display: flex;
+    gap: 8px;
+  }
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: rgba(80,180,216,0.3);
+    border: 1px solid rgba(80,180,216,0.4);
+  }
+  .dot.active { background: var(--accent); border-color: var(--accent); }
+  .dot.done { background: rgba(80,180,216,0.6); border-color: rgba(80,180,216,0.6); }
+
+  /* Question block */
+  .question-block {
+    margin-bottom: 2.5rem;
+  }
+  .q-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 1rem;
+  }
+  .q-text {
+    font-size: clamp(16px, 3vw, 22px);
+    font-weight: 500;
+    line-height: 1.5;
+    color: #fff;
+    margin-bottom: 0.5rem;
+  }
+  .q-sub {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  /* Big time display */
+  .time-display {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+  .time-value {
+    font-family: var(--mono);
+    font-size: clamp(48px, 12vw, 80px);
+    font-weight: 400;
+    color: #fff;
+    letter-spacing: 0.05em;
+    line-height: 1;
+    position: relative;
+    display: inline-block;
+  }
+  .time-value::after {
+    content: '';
+    display: block;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    margin-top: 8px;
+    opacity: 0.5;
+  }
+  .time-unit {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    margin-top: 0.5rem;
+  }
+
+  /* Slider area */
+  .slider-container {
+    margin-bottom: 1rem;
+    position: relative;
+  }
+
+  .slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 0.75rem;
+  }
+
+  /* Custom slider */
+  input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 2px;
+    background: rgba(80,180,216,0.15);
+    outline: none;
+    cursor: pointer;
+    position: relative;
+  }
+
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+    box-shadow: 0 0 0 4px rgba(80,180,216,0.12);
+  }
+
+  input[type='range']::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+    cursor: pointer;
+  }
+
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent) var(--pct, 50%), rgba(80,180,216,0.15) var(--pct, 50%));
+    border-radius: 1px;
+  }
+
+  input[type='range']:active::-webkit-slider-thumb {
+    transform: scale(1.25);
+    border-color: #fff;
+  }
+
+  /* Tick marks */
+  .tick-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+  }
+  .tick {
+    width: 1px;
+    height: 6px;
+    background: rgba(80,180,216,0.2);
+  }
+  .tick.major {
+    height: 10px;
+    background: rgba(80,180,216,0.4);
+  }
+
+  /* Slider confidence note */
+  .slider-note {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 0.5rem;
+    font-weight: 300;
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+
+  /* Divider */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2rem 0;
+  }
+
+  /* CTA */
+  .cta-btn {
+    display: block;
+    width: 100%;
+    padding: 1rem 2rem;
+    background: rgba(80,180,216,0.10);
+    border: 1px solid var(--accent2);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 14px;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    transition: all 0.25s;
+    text-align: center;
+    text-decoration: none;
+    margin-bottom: 1rem;
+  }
+  .cta-btn:hover {
+    border-color: var(--accent);
+    color: #fff;
+    background: rgba(80,180,216,0.18);
+  }
+  .cta-btn:active { transform: scale(0.99); }
+
+  .footnote {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+  }
+
+  .lang-bar {
+    position: fixed;
+    top: 1rem; right: 1.5rem;
+    display: flex;
+    gap: 4px;
+    z-index: 10;
+  }
+  .lang-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    background: transparent;
+    border: 1px solid rgba(80,180,216,0.25);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .lang-btn.active { color: var(--accent); border-color: var(--accent); }
+
+  body.lang-en .ja { display: none; }
+  body.lang-ja .en { display: none; }
+
+  @media (max-width: 480px) {
+    .time-value { font-size: 56px; }
+  }
+</style>
+</head>
+<body class="lang-ja">
+
+<div class="lang-bar">
+  <button class="lang-btn active" onclick="setLang('ja')" id="btn-ja">JP</button>
+  <button class="lang-btn" onclick="setLang('en')" id="btn-en">EN</button>
+</div>
+
+<div class="container">
+
+  <div class="top-bar">
+    <div class="study-id">BGM-TIME-PERCEPTION / STEP 3 of 3</div>
+    <div class="progress-dots">
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot active"></div>
+    </div>
+  </div>
+
+  <!-- Question -->
+  <div class="question-block">
+    <div class="q-label">// QUESTION 01 — SUBJECTIVE DURATION</div>
+    <p class="q-text ja">あなたはこの動画をどれくらいの<br>長さに感じましたか？</p>
+    <p class="q-text en">How long did the video feel to you?</p>
+    <p class="q-sub ja">スライダーを動かして直感的に回答してください</p>
+    <p class="q-sub en">Move the slider to match your intuitive sense of the duration</p>
+  </div>
+
+  <!-- Time display -->
+  <div class="time-display">
+    <div class="time-value" id="timeDisplay">5:00</div>
+    <div class="time-unit">
+      <span class="ja">分 : 秒</span>
+      <span class="en">MIN : SEC</span>
+    </div>
+  </div>
+
+  <!-- Slider -->
+  <div class="slider-container">
+    <div class="slider-labels">
+      <span>0:00</span>
+      <span>2:30</span>
+      <span>5:00</span>
+      <span>7:30</span>
+      <span>10:00</span>
+    </div>
+    <input
+      type="range"
+      id="timeSlider"
+      min="0"
+      max="600"
+      value="300"
+      step="1"
+      oninput="updateSlider(this.value)"
+      style="--pct:50%"
+    >
+    <div class="tick-row" aria-hidden="true" id="tickRow"></div>
+    <p class="slider-note ja">← 短く感じた　　長く感じた →</p>
+    <p class="slider-note en">← Felt shorter　　Felt longer →</p>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Submit -->
+  <a href="#" class="cta-btn" id="nextBtn" onclick="saveAndProceed(event)">
+    <span class="ja">回答を記録してアンケートへ進む　→</span>
+    <span class="en">SAVE RESPONSE & CONTINUE TO SURVEY　→</span>
+  </a>
+
+  <p class="footnote ja">次のページでゲーム経験や印象に関するアンケートに回答していただきます</p>
+  <p class="footnote en">Next: a short survey about game experience and your impressions</p>
+
+</div>
+
+<script>
+// Language
+const lang = localStorage.getItem('exp_lang') || 'ja';
+function setLang(l) {
+  document.body.className = 'lang-' + l;
+  document.getElementById('btn-ja').classList.toggle('active', l === 'ja');
+  document.getElementById('btn-en').classList.toggle('active', l === 'en');
+  localStorage.setItem('exp_lang', l);
+}
+setLang(lang);
+
+// Build tick marks (every 30s = 1 tick, every 60s = major)
+const tickRow = document.getElementById('tickRow');
+const totalSecs = 600;
+for (let s = 0; s <= totalSecs; s += 30) {
+  const t = document.createElement('div');
+  t.className = 'tick' + (s % 60 === 0 ? ' major' : '');
+  tickRow.appendChild(t);
+}
+
+// Format seconds as M:SS
+function fmt(secs) {
+  const m = Math.floor(secs / 60);
+  const s = Math.floor(secs % 60);
+  return m + ':' + String(s).padStart(2, '0');
+}
+
+// Update slider visual and display
+function updateSlider(val) {
+  const slider = document.getElementById('timeSlider');
+  const pct = (val / 600 * 100).toFixed(1) + '%';
+  slider.style.setProperty('--pct', pct);
+  document.getElementById('timeDisplay').textContent = fmt(val);
+}
+
+// Init display
+updateSlider(document.getElementById('timeSlider').value);
+
+// Save and proceed
+function saveAndProceed(e) {
+  e.preventDefault();
+  const sliderVal = parseInt(document.getElementById('timeSlider').value);
+  const sliderSecs = sliderVal;
+  const sliderFmt = fmt(sliderVal);
+
+  // Store in localStorage for form.html to use
+  localStorage.setItem('exp_slider_secs', sliderSecs);
+  localStorage.setItem('exp_slider_fmt', sliderFmt);
+  localStorage.setItem('exp_timestamp', new Date().toISOString());
+
+  // Animate button
+  const btn = document.getElementById('nextBtn');
+  btn.textContent = lang === 'ja' ? '記録完了 — 移動中…' : 'SAVED — Redirecting…';
+  btn.style.borderColor = '#4ecb80';
+  btn.style.color = '#4ecb80';
+
+  setTimeout(() => {
+    window.location.href = 'form.html';
+  }, 800);
+}
+</script>
+</body>
+</html>
